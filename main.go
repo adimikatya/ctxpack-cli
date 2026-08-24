@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 )
 
 func run(args []string, out io.Writer) error {
@@ -13,6 +14,7 @@ func run(args []string, out io.Writer) error {
 	fs.SetOutput(io.Discard)
 	budget := fs.Int("budget", 2048, "token budget for the packed block")
 	format := fs.String("format", "text", "output format: text or json")
+	fetch := fs.Bool("fetch", false, "treat http(s) arguments as remote snippets")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -25,6 +27,14 @@ func run(args []string, out io.Writer) error {
 	}
 	var snippets []Snippet
 	for _, source := range sources {
+		if *fetch && (strings.HasPrefix(source, "http://") || strings.HasPrefix(source, "https://")) {
+			snippet, err := fetchSnippet(source)
+			if err != nil {
+				return err
+			}
+			snippets = append(snippets, snippet)
+			continue
+		}
 		loaded, err := loadDir(source)
 		if err != nil {
 			return err
