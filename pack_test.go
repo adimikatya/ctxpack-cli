@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -70,5 +72,22 @@ func TestRunJSON(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), "\"budget\": 50") {
 		t.Fatalf("missing budget in output: %s", out.String())
+	}
+}
+
+func TestFetchSnippet(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte("remote snippet body"))
+	}))
+	defer server.Close()
+	snippet, err := fetchSnippet(server.URL)
+	if err != nil {
+		t.Fatalf("fetchSnippet: %v", err)
+	}
+	if snippet.Path != server.URL {
+		t.Fatalf("path = %q, want %q", snippet.Path, server.URL)
+	}
+	if snippet.Tokens == 0 {
+		t.Fatal("expected a non-zero token estimate")
 	}
 }
