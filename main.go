@@ -21,6 +21,9 @@ func run(args []string, out io.Writer) error {
 	if *budget <= 0 {
 		return errors.New("budget must be greater than zero")
 	}
+	if *format != "text" && *format != "json" {
+		return fmt.Errorf("unknown format %q, want text or json", *format)
+	}
 	sources := fs.Args()
 	if len(sources) == 0 {
 		return errors.New("no snippet sources given")
@@ -37,7 +40,7 @@ func run(args []string, out io.Writer) error {
 		}
 		loaded, err := loadDir(source)
 		if err != nil {
-			return err
+			return fmt.Errorf("load %s: %w", source, err)
 		}
 		snippets = append(snippets, loaded...)
 	}
